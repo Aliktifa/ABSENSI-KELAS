@@ -15,6 +15,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
@@ -30,6 +31,18 @@
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    html.dark body { background-color: #0f172a; color: #f1f5f9; }
+    html.dark header, html.dark .bg-white { background-color: #1e293b !important; }
+    html.dark .bg-slate-50 { background-color: #0f172a !important; }
+    html.dark .bg-slate-100 { background-color: #334155 !important; }
+    html.dark .border-slate-200, html.dark .border-slate-100 { border-color: #334155 !important; }
+    html.dark .border-slate-300 { border-color: #475569 !important; }
+    html.dark .text-slate-900, html.dark .text-slate-800 { color: #f8fafc !important; }
+    html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+    html.dark .text-slate-500, html.dark .text-slate-400 { color: #94a3b8 !important; }
+    html.dark input, html.dark select, html.dark textarea { background-color: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important; }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
+    html.dark .hover\:bg-slate-50:hover { background-color: #273549 !important; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -47,8 +60,13 @@
         </div>
       </div>
 
-      <!-- Portal Switcher -->
-      <div class="hidden">
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnToggleTheme" type="button" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema">
+          <i id="themeIconSun" data-lucide="sun" class="w-4 h-4 hidden"></i>
+          <i id="themeIconMoon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <!-- Portal Switcher -->
+        <div class="hidden">
         <button id="btnPortalSiswa" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
           <i data-lucide="user-check" class="w-4 h-4"></i>
           <span>Web Siswa</span>
@@ -57,6 +75,7 @@
           <i data-lucide="shield-check" class="w-4 h-4"></i>
           <span>Web Wali Kelas</span>
         </button>
+        </div>
       </div>
     </div>
   </header>
@@ -99,6 +118,10 @@
 
         <!-- Form Input -->
         <form id="studentAttendanceForm" class="space-y-4">
+          <div>
+            <label for="studentClassSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Kelas / Kelompok PKL</label>
+            <select id="studentClassSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></select>
+          </div>
           <div>
             <label for="studentSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Nama Siswa</label>
             <select id="studentSelect" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
@@ -175,10 +198,19 @@
               </div>
             </div>
 
-            <p id="cameraLocationStatus" class="text-[11px] text-slate-500 flex items-center gap-1">
-              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-              <span>Lokasi & timestamp otomatis ditempel di dalam foto.</span>
-            </p>
+            <div class="space-y-2 pt-1 border-t border-slate-200">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p id="cameraLocationStatus" class="text-[11px] text-slate-500 flex items-center gap-1 flex-1 min-w-[180px]">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                  <span>Klik Izinkan Lokasi agar koordinat GPS tercatat.</span>
+                </p>
+                <button id="btnRequestLocation" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold flex items-center gap-1 transition-colors shrink-0">
+                  <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>
+                  <span>Izinkan Lokasi</span>
+                </button>
+              </div>
+              <input id="studentLocationNote" type="text" maxlength="60" placeholder="Nama tempat / lokasi PKL (opsional, cth: PT Maju Jaya)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
             <canvas id="cameraCanvas" class="hidden"></canvas>
             <p id="cameraStatusHint" class="text-[11px] text-slate-500 hidden"></p>
           </div>
@@ -258,10 +290,29 @@
               <i data-lucide="eye" class="w-3.5 h-3.5"></i>
               <span>Lihat Web Siswa</span>
             </button>
+            <button id="btnOpenChangePin" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors" title="Ganti PIN Wali Kelas">
+              <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+              <span>Ganti PIN</span>
+            </button>
             <button id="btnLockTeacher" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors" title="Kunci Dashboard">
               <i data-lucide="lock" class="w-3.5 h-3.5"></i>
             </button>
           </div>
+        </div>
+
+        <!-- Bar Pilih Kelas / Kelompok PKL -->
+        <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i>
+              <span>Kelas / Kelompok PKL Aktif:</span>
+            </span>
+            <select id="teacherClassSelect" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <button id="btnQuickAddClass" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1 transition-colors">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Tambah Kelas / PKL</span>
+          </button>
         </div>
 
         <!-- TAB 1: ABSENSI HARI INI -->
@@ -489,10 +540,24 @@
           </form>
         </div>
 
-        <!-- TAB 4: DAFTAR SISWA -->
+        <!-- TAB 4: DAFTAR SISWA & KELAS -->
         <div id="tab-siswa" class="guru-tab-panel hidden space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Kelola Kelas / Kelompok PKL</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Tambahkan kelas atau kelompok tempat PKL baru sesuai kebutuhan.</p>
+            </div>
+            <form id="addClassForm" class="flex flex-wrap gap-2.5">
+              <input id="newClassNameInput" type="text" required maxlength="40" placeholder="Nama kelas / PKL (cth: XII TKJ - PKL Telkom)" class="flex-1 min-w-[200px] rounded-xl border border-slate-300 px-3.5 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2 px-4 transition-colors">
+                + Tambah Kelas
+              </button>
+            </form>
+            <div id="classChipsList" class="flex flex-wrap gap-2"></div>
+          </div>
+
           <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <h3 class="text-base font-bold text-slate-900 mb-3">Tambah Siswa Baru</h3>
+            <h3 class="text-base font-bold text-slate-900 mb-3">Tambah Siswa Baru (ke <span id="addStudentClassLabel">-</span>)</h3>
             <form id="addStudentForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <input id="newStudentNis" type="text" required placeholder="NIS (cth: 2026013)" class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               <input id="newStudentName" type="text" required placeholder="Nama Lengkap Siswa" class="sm:col-span-2 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -542,11 +607,69 @@
     </div>
   </div>
 
+  <!-- Modal Edit Siswa -->
+  <div id="editStudentModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-xl border border-slate-200 fade-in">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-3">
+        <h3 class="text-sm font-bold text-slate-900">Edit Data Siswa</h3>
+        <button id="btnCloseEditStudent" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="editStudentForm" class="p-4 space-y-3.5">
+        <input id="editStudentId" type="hidden" />
+        <div>
+          <label for="editStudentNis" class="block text-xs font-semibold text-slate-700 mb-1">NIS</label>
+          <input id="editStudentNis" type="text" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="editStudentName" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Siswa</label>
+          <input id="editStudentName" type="text" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btnCancelEditStudent" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Ganti PIN Wali Kelas -->
+  <div id="changePinModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-xl border border-slate-200 fade-in">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-3">
+        <h3 class="text-sm font-bold text-slate-900">Ganti PIN Wali Kelas</h3>
+        <button id="btnCloseChangePin" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="changePinForm" class="p-4 space-y-3.5">
+        <div>
+          <label for="oldTeacherPin" class="block text-xs font-semibold text-slate-700 mb-1">PIN Lama</label>
+          <input id="oldTeacherPin" type="password" inputmode="numeric" required maxlength="10" placeholder="Masukkan PIN saat ini" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="newTeacherPin" class="block text-xs font-semibold text-slate-700 mb-1">PIN Baru</label>
+          <input id="newTeacherPin" type="password" inputmode="numeric" required minlength="4" maxlength="10" placeholder="Minimal 4 karakter" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="confirmTeacherPin" class="block text-xs font-semibold text-slate-700 mb-1">Ulangi PIN Baru</label>
+          <input id="confirmTeacherPin" type="password" inputmode="numeric" required minlength="4" maxlength="10" placeholder="Ulangi PIN baru" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btnCancelChangePin" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan PIN Baru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toastContainer" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 z-50 space-y-2 sm:max-w-sm"></div>
 
   <script>
     const STORAGE_KEY = 'absensi_kelas_dual_portal_v2';
+    const THEME_KEY = 'absensi_kelas_theme_v1';
 
     function getLocalTodayISO() {
       const now = new Date();
@@ -570,38 +693,41 @@
 
     function createDefaultState() {
       const today = getLocalTodayISO();
+      const classes = [
+        { id: 'c1', name: 'XI IPA 2' }
+      ];
       const students = [
-        { id: 's1', nis: '2026001', name: "AHMAD WISNU AL AMRI WIJAYA" },
-        { id: 's2', nis: '2026002', name: "AHMAD ZAKARIA" },
-        { id: 's3', nis: '2026003', name: "AKHMAD KHOIRUL ANWAR" },
-        { id: 's4', nis: '2026004', name: "AKHMAD RIO ABIYOSO" },
-        { id: 's5', nis: '2026005', name: "ALVINO ADI PUTRA" },
-        { id: 's6', nis: '2026006', name: "ANDIKA ATMADINATA" },
-        { id: 's7', nis: '2026007', name: "ARIF BAHAUDDIN" },
-        { id: 's8', nis: '2026008', name: "ARVEL MAULANA ISKANDAR" },
-        { id: 's9', nis: '2026009', name: "FAZJRI MAULANA" },
-        { id: 's10', nis: '2026010', name: "GAVIN ARTIYAN" },
-        { id: 's11', nis: '2026011', name: "GHATAN SALIM AL GHIFARI" },
-        { id: 's12', nis: '2026012', name: "JOHAN JULI PRATAMA" },
-        { id: 's13', nis: '2026013', name: "MOHAMMAD FARHAN ALFIANO" },
-        { id: 's14', nis: '2026014', name: "MUHAMMAD EKY NOR ALANSYAH" },
-        { id: 's15', nis: '2026015', name: "MUHAMMAD FADIL" },
-        { id: 's16', nis: '2026016', name: "MUHAMMAD FAHRUL WALIDAIN" },
-        { id: 's17', nis: '2026017', name: "MUHAMMAD INDRA HUSAIN" },
-        { id: 's18', nis: '2026018', name: "MUHAMMAD KAFKA MAULANA ABDI" },
-        { id: 's19', nis: '2026019', name: "MUHAMMAD LUTFI ABDILLAH" },
-        { id: 's20', nis: '2026020', name: "MUHAMMAD RIKI SHAPUTRA" },
-        { id: 's21', nis: '2026021', name: "MUHAMMAD RIZAL INDRIYANSYAH" },
-        { id: 's22', nis: '2026022', name: "MUHAMMAD TSAQIF SYAHPUTRA" },
-        { id: 's23', nis: '2026023', name: "NOVAL ABID TAQIYUDIN" },
-        { id: 's24', nis: '2026024', name: "NOVAN DHIKO ZAKARIA" },
-        { id: 's25', nis: '2026025', name: "PRAYASETYA ANGLING WIDAYAKA" },
-        { id: 's26', nis: '2026026', name: "REFAN MUHAMMAD SETIAWAN" },
-        { id: 's27', nis: '2026027', name: "REVANGGA GAVIN PUTRA ADINATA" },
-        { id: 's28', nis: '2026028', name: "RICKY ADITYA SAPUTRA" },
-        { id: 's29', nis: '2026029', name: "RIO HADI NUGRAHA" },
-        { id: 's30', nis: '2026030', name: "SONY PRASETYO" },
-        { id: 's31', nis: '2026031', name: "ULFI GALIH SAPUTRA" }
+        { id: 's1', classId: 'c1', nis: '2026001', name: "AHMAD WISNU AL AMRI WIJAYA" },
+        { id: 's2', classId: 'c1', nis: '2026002', name: "AHMAD ZAKARIA" },
+        { id: 's3', classId: 'c1', nis: '2026003', name: "AKHMAD KHOIRUL ANWAR" },
+        { id: 's4', classId: 'c1', nis: '2026004', name: "AKHMAD RIO ABIYOSO" },
+        { id: 's5', classId: 'c1', nis: '2026005', name: "ALVINO ADI PUTRA" },
+        { id: 's6', classId: 'c1', nis: '2026006', name: "ANDIKA ATMADINATA" },
+        { id: 's7', classId: 'c1', nis: '2026007', name: "ARIF BAHAUDDIN" },
+        { id: 's8', classId: 'c1', nis: '2026008', name: "ARVEL MAULANA ISKANDAR" },
+        { id: 's9', classId: 'c1', nis: '2026009', name: "FAZJRI MAULANA" },
+        { id: 's10', classId: 'c1', nis: '2026010', name: "GAVIN ARTIYAN" },
+        { id: 's11', classId: 'c1', nis: '2026011', name: "GHATAN SALIM AL GHIFARI" },
+        { id: 's12', classId: 'c1', nis: '2026012', name: "JOHAN JULI PRATAMA" },
+        { id: 's13', classId: 'c1', nis: '2026013', name: "MOHAMMAD FARHAN ALFIANO" },
+        { id: 's14', classId: 'c1', nis: '2026014', name: "MUHAMMAD EKY NOR ALANSYAH" },
+        { id: 's15', classId: 'c1', nis: '2026015', name: "MUHAMMAD FADIL" },
+        { id: 's16', classId: 'c1', nis: '2026016', name: "MUHAMMAD FAHRUL WALIDAIN" },
+        { id: 's17', classId: 'c1', nis: '2026017', name: "MUHAMMAD INDRA HUSAIN" },
+        { id: 's18', classId: 'c1', nis: '2026018', name: "MUHAMMAD KAFKA MAULANA ABDI" },
+        { id: 's19', classId: 'c1', nis: '2026019', name: "MUHAMMAD LUTFI ABDILLAH" },
+        { id: 's20', classId: 'c1', nis: '2026020', name: "MUHAMMAD RIKI SHAPUTRA" },
+        { id: 's21', classId: 'c1', nis: '2026021', name: "MUHAMMAD RIZAL INDRIYANSYAH" },
+        { id: 's22', classId: 'c1', nis: '2026022', name: "MUHAMMAD TSAQIF SYAHPUTRA" },
+        { id: 's23', classId: 'c1', nis: '2026023', name: "NOVAL ABID TAQIYUDIN" },
+        { id: 's24', classId: 'c1', nis: '2026024', name: "NOVAN DHIKO ZAKARIA" },
+        { id: 's25', classId: 'c1', nis: '2026025', name: "PRAYASETYA ANGLING WIDAYAKA" },
+        { id: 's26', classId: 'c1', nis: '2026026', name: "REFAN MUHAMMAD SETIAWAN" },
+        { id: 's27', classId: 'c1', nis: '2026027', name: "REVANGGA GAVIN PUTRA ADINATA" },
+        { id: 's28', classId: 'c1', nis: '2026028', name: "RICKY ADITYA SAPUTRA" },
+        { id: 's29', classId: 'c1', nis: '2026029', name: "RIO HADI NUGRAHA" },
+        { id: 's30', classId: 'c1', nis: '2026030', name: "SONY PRASETYO" },
+        { id: 's31', classId: 'c1', nis: '2026031', name: "ULFI GALIH SAPUTRA" }
       ];
 
       // Data absensi dimulai bersih untuk daftar 31 siswa kelas
@@ -609,6 +735,8 @@
       records[today] = {};
 
       return {
+        classes,
+        activeClassId: 'c1',
         settings: {
           schoolName: 'SMA Nusantara Jaya',
           className: 'XI IPA 2',
@@ -638,7 +766,34 @@
     let recapChartInstance = null;
     let capturedPhotoData = '';
     let cameraStream = null;
-    let currentLocationText = 'Lokasi tidak tersedia';
+    let currentLocationText = 'Belum diaktifkan';
+    let studentSelectedClassId = state.activeClassId || 'c1';
+
+    function getActiveClassObj() {
+      return state.classes.find(c => c.id === state.activeClassId) || state.classes[0];
+    }
+
+    function getStudentsByClass(classId) {
+      return state.students.filter(st => (st.classId || state.classes[0].id) === classId);
+    }
+
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      const sun = document.getElementById('themeIconSun');
+      const moon = document.getElementById('themeIconMoon');
+      if (sun && moon) {
+        sun.classList.toggle('hidden', !isDark);
+        moon.classList.toggle('hidden', isDark);
+      }
+      try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    }
+
+    function initTheme() {
+      let saved = 'light';
+      try { saved = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {}
+      applyTheme(saved);
+    }
 
     function formatPhotoTimestamp() {
       const now = new Date();
@@ -651,11 +806,11 @@
     function requestUserLocation() {
       const locEl = document.getElementById('cameraLocationStatus');
       if (!navigator.geolocation) {
-        currentLocationText = 'Lokasi tidak didukung browser';
-        if (locEl) locEl.querySelector('span').textContent = currentLocationText;
+        currentLocationText = 'GPS tidak didukung browser';
+        if (locEl) locEl.querySelector('span').textContent = `${currentLocationText} — isi nama tempat PKL di bawah.`;
         return Promise.resolve(currentLocationText);
       }
-      if (locEl) locEl.querySelector('span').textContent = 'Mengambil lokasi GPS...';
+      if (locEl) locEl.querySelector('span').textContent = 'Meminta izin & mengambil lokasi GPS...';
       return new Promise((resolve) => {
         navigator.geolocation.getCurrentPosition(
           (pos) => {
@@ -663,15 +818,17 @@
             const lng = pos.coords.longitude.toFixed(5);
             const acc = Math.round(pos.coords.accuracy || 0);
             currentLocationText = `Lat ${lat}, Lng ${lng}` + (acc ? ` (±${acc}m)` : '');
-            if (locEl) locEl.querySelector('span').textContent = `Lokasi aktif: ${currentLocationText}`;
+            if (locEl) locEl.querySelector('span').textContent = `Lokasi GPS aktif: ${currentLocationText}`;
             resolve(currentLocationText);
           },
-          () => {
-            currentLocationText = 'Lokasi tidak aktif / izin ditolak';
-            if (locEl) locEl.querySelector('span').textContent = `${currentLocationText} (timestamp tetap dicatat)`;
+          (err) => {
+            currentLocationText = err && err.code === 1
+              ? 'Izin lokasi ditolak browser'
+              : 'Sinyal GPS tidak tersedia';
+            if (locEl) locEl.querySelector('span').textContent = `${currentLocationText} — izinkan di ikon gembok browser atau ketik lokasi di bawah.`;
             resolve(currentLocationText);
           },
-          { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
         );
       });
     }
@@ -708,9 +865,11 @@
       ctx.font = `700 ${fontSizeMain}px Inter, system-ui, sans-serif`;
       ctx.fillText(tsText, padX, h - fontSizeSub * 2 - 14);
 
+      const manualPlace = (document.getElementById('studentLocationNote')?.value || '').trim();
+      const locDisplay = manualPlace ? `${manualPlace} (${currentLocationText})` : currentLocationText;
       ctx.fillStyle = '#e2e8f0';
       ctx.font = `500 ${fontSizeSub}px Inter, system-ui, sans-serif`;
-      ctx.fillText(`Lokasi: ${currentLocationText}`, padX, h - fontSizeSub - 10);
+      ctx.fillText(`Lokasi: ${locDisplay}`, padX, h - fontSizeSub - 10);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = `500 ${Math.max(10, fontSizeSub - 1)}px Inter, system-ui, sans-serif`;
@@ -746,6 +905,15 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.settings && Array.isArray(parsed.students) && parsed.records) {
+            if (!Array.isArray(parsed.classes) || parsed.classes.length === 0) {
+              parsed.classes = [{ id: 'c1', name: parsed.settings.className || 'XI IPA 2' }];
+            }
+            if (!parsed.activeClassId || !parsed.classes.some(c => c.id === parsed.activeClassId)) {
+              parsed.activeClassId = parsed.classes[0].id;
+            }
+            parsed.students.forEach(st => {
+              if (!st.classId) st.classId = parsed.classes[0].id;
+            });
             return parsed;
           }
         }
@@ -787,7 +955,9 @@
     }
 
     function renderHeader() {
-      document.getElementById('headerClassTitle').textContent = `Absensi Kelas ${state.settings.className}`;
+      const clsObj = getActiveClassObj();
+      const clsName = clsObj ? clsObj.name : state.settings.className;
+      document.getElementById('headerClassTitle').textContent = `Absensi ${clsName}`;
       document.getElementById('headerSchoolSubtitle').textContent = `${state.settings.schoolName} • Wali Kelas: ${state.settings.teacherName}`;
 
       const btnSiswa = document.getElementById('btnPortalSiswa');
@@ -856,12 +1026,27 @@
           </div>`;
       }
 
-      // Dropdown siswa
+      // Dropdown kelas di Web Siswa
+      const classSelect = document.getElementById('studentClassSelect');
+      if (!state.classes.some(c => c.id === studentSelectedClassId)) {
+        studentSelectedClassId = state.classes[0].id;
+      }
+      classSelect.innerHTML = '';
+      state.classes.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.name;
+        classSelect.appendChild(opt);
+      });
+      classSelect.value = studentSelectedClassId;
+
+      // Dropdown siswa (terfilter per kelas)
       const select = document.getElementById('studentSelect');
       const prevVal = select.value;
       const todayRecords = state.records[today] || {};
+      const classStudents = getStudentsByClass(studentSelectedClassId);
       select.innerHTML = '<option value="">-- Pilih nama Anda --</option>';
-      state.students.forEach(st => {
+      classStudents.forEach(st => {
         const already = todayRecords[st.id];
         const opt = document.createElement('option');
         opt.value = st.id;
@@ -937,10 +1122,11 @@
     function renderDailyTab() {
       document.getElementById('teacherActiveDate').value = activeDate;
       const dayRecords = state.records[activeDate] || {};
-      const total = state.students.length;
+      const activeStudents = getStudentsByClass(state.activeClassId);
+      const total = activeStudents.length;
       let hadir = 0, izin = 0, sakit = 0, alpha = 0;
 
-      state.students.forEach(s => {
+      activeStudents.forEach(s => {
         const rec = dayRecords[s.id];
         if (!rec || rec.status === 'Alpha') alpha++;
         else if (rec.status === 'Hadir') hadir++;
@@ -978,7 +1164,7 @@
       const tbody = document.getElementById('dailyAttendanceTable');
       tbody.innerHTML = '';
 
-      const filtered = state.students.filter(s =>
+      const filtered = activeStudents.filter(s =>
         s.name.toLowerCase().includes(q) || s.nis.toLowerCase().includes(q)
       );
 
@@ -1041,10 +1227,11 @@
 
     function renderRecapTab() {
       const dates = getFilteredDatesForRecap();
+      const activeStudents = getStudentsByClass(state.activeClassId);
       const tbody = document.getElementById('recapStudentTable');
       tbody.innerHTML = '';
 
-      state.students.forEach(st => {
+      activeStudents.forEach(st => {
         let h = 0, i = 0, s = 0, a = 0;
         dates.forEach(dt => {
           const rec = (state.records[dt] || {})[st.id];
@@ -1073,9 +1260,9 @@
 
       // Chart.js
       const labels = dates.map(d => d.slice(5));
-      const hadirSeries = dates.map(d => state.students.filter(st => state.records[d]?.[st.id]?.status === 'Hadir').length);
-      const izinSakitSeries = dates.map(d => state.students.filter(st => ['Izin', 'Sakit'].includes(state.records[d]?.[st.id]?.status)).length);
-      const alphaSeries = dates.map(d => state.students.filter(st => state.records[d]?.[st.id]?.status === 'Alpha').length);
+      const hadirSeries = dates.map(d => activeStudents.filter(st => state.records[d]?.[st.id]?.status === 'Hadir').length);
+      const izinSakitSeries = dates.map(d => activeStudents.filter(st => ['Izin', 'Sakit'].includes(state.records[d]?.[st.id]?.status)).length);
+      const alphaSeries = dates.map(d => activeStudents.filter(st => state.records[d]?.[st.id]?.status === 'Alpha').length);
 
       const ctx = document.getElementById('recapChart').getContext('2d');
       if (recapChartInstance) {
@@ -1124,17 +1311,60 @@
       document.getElementById('cfgStudentPin').value = s.studentPin;
     }
 
+    function renderTeacherClassSelector() {
+      const sel = document.getElementById('teacherClassSelect');
+      sel.innerHTML = '';
+      state.classes.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `${c.name} (${getStudentsByClass(c.id).length} siswa)`;
+        sel.appendChild(opt);
+      });
+      sel.value = state.activeClassId;
+
+      const activeCls = getActiveClassObj();
+      const lbl = document.getElementById('addStudentClassLabel');
+      if (lbl && activeCls) lbl.textContent = activeCls.name;
+
+      const chips = document.getElementById('classChipsList');
+      if (chips) {
+        chips.innerHTML = '';
+        state.classes.forEach(c => {
+          const isCurrent = c.id === state.activeClassId;
+          const cnt = getStudentsByClass(c.id).length;
+          const chip = document.createElement('div');
+          chip.className = isCurrent
+            ? 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold'
+            : 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold';
+          chip.innerHTML = `
+            <button type="button" data-select-class="${c.id}" class="hover:underline">${c.name} (${cnt})</button>
+            ${state.classes.length > 1 ? `<button type="button" data-delete-class="${c.id}" class="text-rose-500 hover:text-rose-700 font-bold" title="Hapus kelas">×</button>` : ''}
+          `;
+          chips.appendChild(chip);
+        });
+      }
+    }
+
     function renderRosterTab() {
-      document.getElementById('studentCountBadge').textContent = state.students.length;
+      renderTeacherClassSelector();
+      const activeStudents = getStudentsByClass(state.activeClassId);
+      document.getElementById('studentCountBadge').textContent = activeStudents.length;
       const tbody = document.getElementById('studentRosterTable');
       tbody.innerHTML = '';
-      state.students.forEach(st => {
+      if (activeStudents.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="py-6 text-center text-xs text-slate-400">Belum ada siswa di kelas ini. Tambahkan siswa lewat formulir di atas.</td></tr>';
+        return;
+      }
+      activeStudents.forEach(st => {
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50';
         tr.innerHTML = `
           <td class="py-3 px-4 font-mono text-xs text-slate-500">${st.nis}</td>
           <td class="py-3 px-4 font-semibold text-slate-900">${st.name}</td>
-          <td class="py-3 px-4 text-right">
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <button type="button" data-edit-student="${st.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors">
+              Edit
+            </button>
             <button type="button" data-delete-student="${st.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors">
               Hapus
             </button>
@@ -1161,6 +1391,66 @@
     }
 
     // ==================== EVENT LISTENERS ====================
+    document.getElementById('btnToggleTheme').addEventListener('click', () => {
+      const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+      applyTheme(next);
+    });
+
+    document.getElementById('studentClassSelect').addEventListener('change', (e) => {
+      studentSelectedClassId = e.target.value;
+      renderStudentPortal();
+    });
+
+    document.getElementById('btnRequestLocation').addEventListener('click', async () => {
+      await requestUserLocation();
+      showToast(currentLocationText.startsWith('Lat') ? 'Lokasi GPS berhasil diaktifkan.' : currentLocationText, currentLocationText.startsWith('Lat') ? 'success' : 'info');
+    });
+
+    document.getElementById('teacherClassSelect').addEventListener('change', (e) => {
+      state.activeClassId = e.target.value;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('btnQuickAddClass').addEventListener('click', () => {
+      activeGuruTab = 'siswa';
+      renderAll();
+      document.getElementById('newClassNameInput').focus();
+    });
+
+    document.getElementById('addClassForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newClassNameInput').value.trim();
+      if (!name) return;
+      const newId = 'c_' + Date.now();
+      state.classes.push({ id: newId, name });
+      state.activeClassId = newId;
+      saveState();
+      document.getElementById('newClassNameInput').value = '';
+      renderAll();
+      showToast(`Kelas "${name}" berhasil ditambahkan!`);
+    });
+
+    document.getElementById('classChipsList').addEventListener('click', (e) => {
+      const selBtn = e.target.closest('button[data-select-class]');
+      if (selBtn) {
+        state.activeClassId = selBtn.dataset.selectClass;
+        saveState();
+        renderAll();
+        return;
+      }
+      const delBtn = e.target.closest('button[data-delete-class]');
+      if (delBtn && state.classes.length > 1) {
+        const cid = delBtn.dataset.deleteClass;
+        state.classes = state.classes.filter(c => c.id !== cid);
+        state.students = state.students.filter(st => st.classId !== cid);
+        if (state.activeClassId === cid) state.activeClassId = state.classes[0].id;
+        saveState();
+        renderAll();
+        showToast('Kelas dihapus.', 'info');
+      }
+    });
+
     document.getElementById('btnPortalSiswa').addEventListener('click', () => {
       activePortal = 'siswa';
       renderAll();
@@ -1349,7 +1639,7 @@
     document.getElementById('btnMarkRemainingAlpha').addEventListener('click', () => {
       if (!state.records[activeDate]) state.records[activeDate] = {};
       let count = 0;
-      state.students.forEach(st => {
+      getStudentsByClass(state.activeClassId).forEach(st => {
         if (!state.records[activeDate][st.id]) {
           state.records[activeDate][st.id] = { status: 'Alpha', time: '-', note: 'Ditandai wali kelas', by: 'guru' };
           count++;
@@ -1414,7 +1704,7 @@
     document.getElementById('btnExportCsv').addEventListener('click', () => {
       const dates = getFilteredDatesForRecap();
       const rows = [['NIS', 'Nama Siswa', 'Hadir', 'Izin', 'Sakit', 'Alpha', 'Persentase Hadir']];
-      state.students.forEach(st => {
+      getStudentsByClass(state.activeClassId).forEach(st => {
         let h = 0, i = 0, s = 0, a = 0;
         dates.forEach(dt => {
           const rec = (state.records[dt] || {})[st.id];
@@ -1486,6 +1776,7 @@
       if (!nis || !name) return;
       state.students.push({
         id: 's_' + Date.now(),
+        classId: state.activeClassId,
         nis,
         name
       });
@@ -1497,13 +1788,90 @@
     });
 
     document.getElementById('studentRosterTable').addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-delete-student]');
-      if (!btn) return;
-      const id = btn.dataset.deleteStudent;
+      const editBtn = e.target.closest('button[data-edit-student]');
+      if (editBtn) {
+        const id = editBtn.dataset.editStudent;
+        const st = state.students.find(x => x.id === id);
+        if (st) {
+          document.getElementById('editStudentId').value = st.id;
+          document.getElementById('editStudentNis').value = st.nis;
+          document.getElementById('editStudentName').value = st.name;
+          document.getElementById('editStudentModal').classList.remove('hidden');
+        }
+        return;
+      }
+      const delBtn = e.target.closest('button[data-delete-student]');
+      if (!delBtn) return;
+      const id = delBtn.dataset.deleteStudent;
       state.students = state.students.filter(s => s.id !== id);
       saveState();
       renderAll();
       showToast('Siswa dihapus dari daftar kelas.', 'info');
+    });
+
+    function closeEditStudentModal() {
+      document.getElementById('editStudentModal').classList.add('hidden');
+    }
+    document.getElementById('btnCloseEditStudent').addEventListener('click', closeEditStudentModal);
+    document.getElementById('btnCancelEditStudent').addEventListener('click', closeEditStudentModal);
+    document.getElementById('editStudentModal').addEventListener('click', (e) => {
+      if (e.target.id === 'editStudentModal') closeEditStudentModal();
+    });
+
+    document.getElementById('editStudentForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editStudentId').value;
+      const nis = document.getElementById('editStudentNis').value.trim();
+      const name = document.getElementById('editStudentName').value.trim();
+      if (!nis || !name) return;
+      const st = state.students.find(x => x.id === id);
+      if (st) {
+        st.nis = nis;
+        st.name = name;
+        saveState();
+        renderAll();
+        closeEditStudentModal();
+        showToast(`Data siswa ${name} berhasil diperbarui.`);
+      }
+    });
+
+    // Modal Ganti PIN Wali Kelas
+    function closeChangePinModal() {
+      document.getElementById('changePinModal').classList.add('hidden');
+      document.getElementById('changePinForm').reset();
+    }
+    document.getElementById('btnOpenChangePin').addEventListener('click', () => {
+      document.getElementById('changePinModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseChangePin').addEventListener('click', closeChangePinModal);
+    document.getElementById('btnCancelChangePin').addEventListener('click', closeChangePinModal);
+    document.getElementById('changePinModal').addEventListener('click', (e) => {
+      if (e.target.id === 'changePinModal') closeChangePinModal();
+    });
+
+    document.getElementById('changePinForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const oldPin = document.getElementById('oldTeacherPin').value.trim();
+      const newPin = document.getElementById('newTeacherPin').value.trim();
+      const confirmPin = document.getElementById('confirmTeacherPin').value.trim();
+
+      if (oldPin !== state.settings.teacherPin) {
+        showToast('PIN lama tidak sesuai.', 'error');
+        return;
+      }
+      if (newPin.length < 4) {
+        showToast('PIN baru minimal 4 karakter.', 'error');
+        return;
+      }
+      if (newPin !== confirmPin) {
+        showToast('Konfirmasi PIN baru tidak cocok.', 'error');
+        return;
+      }
+      state.settings.teacherPin = newPin;
+      saveState();
+      renderAll();
+      closeChangePinModal();
+      showToast('PIN Wali Kelas berhasil diganti!');
     });
 
     // Live Clock
@@ -1522,6 +1890,7 @@
       }
     });
     // Init
+    initTheme();
     renderAll();
   </script>
 </body>
