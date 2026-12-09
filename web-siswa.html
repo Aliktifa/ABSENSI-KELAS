@@ -898,17 +898,22 @@
   }
 }
 
+function gasOutput(e, obj) {
+  var json = JSON.stringify(obj);
+  if (e && e.parameter && e.parameter.callback) {
+    return ContentService.createTextOutput(e.parameter.callback + '(' + json + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+}
+
 function doGet(e) {
   try {
     var files = DriveApp.getFilesByName('Rekap Absensi Kelas');
-    if (!files.hasNext()) {
-      return ContentService.createTextOutput(JSON.stringify({ ok: true, rows: [] })).setMimeType(ContentService.MimeType.JSON);
-    }
+    if (!files.hasNext()) return gasOutput(e, { ok: true, rows: [] });
     var ss = SpreadsheetApp.open(files.next());
     var sheet = ss.getSheetByName('Absensi');
-    if (!sheet || sheet.getLastRow() < 2) {
-      return ContentService.createTextOutput(JSON.stringify({ ok: true, rows: [] })).setMimeType(ContentService.MimeType.JSON);
-    }
+    if (!sheet || sheet.getLastRow() < 2) return gasOutput(e, { ok: true, rows: [] });
     var values = sheet.getDataRange().getValues();
     var rows = [];
     for (var i = 1; i < values.length; i++) {
@@ -925,11 +930,9 @@ function doGet(e) {
         studentId: String(values[i][9] || '')
       });
     }
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, rows: rows }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return gasOutput(e, { ok: true, rows: rows });
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return gasOutput(e, { ok: false, error: err.toString() });
   }
 }`;
 
@@ -994,25 +997,44 @@ function doGet(e) {
         if (locEl) locEl.querySelector('span').textContent = `${currentLocationText} — isi nama tempat PKL di bawah.`;
         return Promise.resolve(currentLocationText);
       }
-      if (locEl) locEl.querySelector('span').textContent = 'Meminta izin & mengambil lokasi GPS...';
+      if (locEl) locEl.querySelector('span').textContent = 'Meminta izin & mengambil lokasi...';
+
+      const onSuccess = (pos, resolve) => {
+        const lat = pos.coords.latitude.toFixed(5);
+        const lng = pos.coords.longitude.toFixed(5);
+        const acc = Math.round(pos.coords.accuracy || 0);
+        currentLocationText = `Lat ${lat}, Lng ${lng}` + (acc ? ` (±${acc}m)` : '');
+        if (locEl) locEl.querySelector('span').textContent = `Lokasi aktif: ${currentLocationText}`;
+        resolve(currentLocationText);
+      };
+
+      const onFinalError = (err, resolve) => {
+        const code = err && err.code;
+        currentLocationText = code === 1
+          ? 'Izin lokasi ditolak browser'
+          : code === 3
+          ? 'Waktu pencarian GPS habis'
+          : 'Sinyal lokasi tidak ditemukan';
+        if (locEl) locEl.querySelector('span').textContent = `${currentLocationText} — cek Pengaturan Lokasi HP atau ketik lokasi di bawah.`;
+        resolve(currentLocationText);
+      };
+
       return new Promise((resolve) => {
         navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const lat = pos.coords.latitude.toFixed(5);
-            const lng = pos.coords.longitude.toFixed(5);
-            const acc = Math.round(pos.coords.accuracy || 0);
-            currentLocationText = `Lat ${lat}, Lng ${lng}` + (acc ? ` (±${acc}m)` : '');
-            if (locEl) locEl.querySelector('span').textContent = `Lokasi GPS aktif: ${currentLocationText}`;
-            resolve(currentLocationText);
-          },
+          (pos) => onSuccess(pos, resolve),
           (err) => {
-            currentLocationText = err && err.code === 1
-              ? 'Izin lokasi ditolak browser'
-              : 'Sinyal GPS tidak tersedia';
-            if (locEl) locEl.querySelector('span').textContent = `${currentLocationText} — izinkan di ikon gembok browser atau ketik lokasi di bawah.`;
-            resolve(currentLocationText);
+            if (err && err.code !== 1) {
+              // Fallback akurasi standar (Wi-Fi / seluler) jika GPS indoor timeout
+              navigator.geolocation.getCurrentPosition(
+                (pos2) => onSuccess(pos2, resolve),
+                (err2) => onFinalError(err2, resolve),
+                { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+              );
+            } else {
+              onFinalError(err, resolve);
+            }
           },
-          { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+          { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
         );
       });
     }
@@ -1845,21 +1867,23 @@ function doGet(e) {
       if (state.settings.webhookUrl && state.settings.webhookUrl.startsWith('https://')) {
         const btnSubmit = document.getElementById('btnSubmitAbsen');
         btnSubmit.disabled = true;
+        const payloadBody = JSON.stringify({
+          date: today,
+          time: timeStr,
+          className: clsObj ? clsObj.name : state.settings.className,
+          studentId: studentObj.id,
+          nis: studentObj.nis,
+          studentName: studentObj.name,
+          status: selectedStudentStatus,
+          note,
+          location: locSummary,
+          photoBase64: photoToUpload
+        });
         fetch(state.settings.webhookUrl, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            date: today,
-            time: timeStr,
-            className: clsObj ? clsObj.name : state.settings.className,
-            studentId: studentObj.id,
-            nis: studentObj.nis,
-            studentName: studentObj.name,
-            status: selectedStudentStatus,
-            note,
-            location: locSummary,
-            photoBase64: photoToUpload
-          })
+          body: payloadBody
         })
         .then(r => r.json())
         .then(res => {
@@ -1871,8 +1895,18 @@ function doGet(e) {
             showToast('Terkirim ke Google Drive & Sheets!');
           }
         })
-        .catch(() => {
-          showToast('Tersimpan lokal (gagal kirim ke Google Drive).', 'info');
+        .catch(async () => {
+          try {
+            await fetch(state.settings.webhookUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: payloadBody
+            });
+            showToast('Absen & foto dikirim ke Google Drive!');
+          } catch (err2) {
+            showToast('Tersimpan lokal (gagal kirim ke Google Drive).', 'info');
+          }
         })
         .finally(() => {
           btnSubmit.disabled = !canStudentSubmit();
@@ -2015,43 +2049,81 @@ function doGet(e) {
     });
 
     // Pengaturan Web Siswa
+    function applyCloudRows(rows) {
+      let added = 0;
+      rows.forEach(r => {
+        const dt = String(r.date || '').slice(0, 10);
+        if (!dt) return;
+        const st = state.students.find(x => x.id === r.studentId || x.nis === String(r.nis));
+        if (!st) return;
+        if (!state.records[dt]) state.records[dt] = {};
+        const prev = state.records[dt][st.id] || {};
+        state.records[dt][st.id] = {
+          status: r.status || 'Hadir',
+          time: r.time || '-',
+          note: r.note || '',
+          photo: prev.photo || '',
+          photoUrl: r.photoUrl || prev.photoUrl || '',
+          by: 'cloud'
+        };
+        added++;
+      });
+      saveState();
+      renderAll();
+      showToast(`Sinkronisasi selesai (${added} catatan diperbarui).`);
+    }
+
+    function fetchCloudJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'gasCb_' + Date.now();
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          delete window[cbName];
+          script.remove();
+          reject(new Error('timeout'));
+        }, 10000);
+        window[cbName] = (data) => {
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+          resolve(data);
+        };
+        script.onerror = () => {
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+          reject(new Error('jsonp_error'));
+        };
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}callback=${cbName}`;
+        document.body.appendChild(script);
+      });
+    }
+
     document.getElementById('btnSyncFromCloud').addEventListener('click', async () => {
       const url = state.settings.webhookUrl;
       if (!url || !url.startsWith('https://')) {
         showToast('Isi & simpan URL Google Apps Script di tab Atur Web Siswa dulu.', 'info');
         return;
       }
+      showToast('Mengambil data dari Google Sheets...', 'info');
       try {
-        showToast('Mengambil data dari Google Sheets...', 'info');
-        const res = await fetch(url);
+        const res = await fetch(url, { redirect: 'follow' });
         const data = await res.json();
-        if (!data || !data.ok || !Array.isArray(data.rows)) {
-          showToast('Gagal membaca data dari Google Sheets.', 'error');
+        if (data && data.ok && Array.isArray(data.rows)) {
+          applyCloudRows(data.rows);
           return;
         }
-        let added = 0;
-        data.rows.forEach(r => {
-          const dt = String(r.date || '').slice(0, 10);
-          if (!dt) return;
-          let st = state.students.find(x => x.id === r.studentId || x.nis === String(r.nis));
-          if (!st) return;
-          if (!state.records[dt]) state.records[dt] = {};
-          const prev = state.records[dt][st.id] || {};
-          state.records[dt][st.id] = {
-            status: r.status || 'Hadir',
-            time: r.time || '-',
-            note: r.note || '',
-            photo: prev.photo || '',
-            photoUrl: r.photoUrl || prev.photoUrl || '',
-            by: 'cloud'
-          };
-          added++;
-        });
-        saveState();
-        renderAll();
-        showToast(`Sinkronisasi selesai (${added} catatan diperbarui).`);
-      } catch (e) {
-        showToast('Gagal terhubung ke Google Apps Script.', 'error');
+      } catch (e) {}
+      try {
+        const data = await fetchCloudJsonp(url);
+        if (data && data.ok && Array.isArray(data.rows)) {
+          applyCloudRows(data.rows);
+        } else {
+          showToast('Gagal membaca data dari Google Sheets.', 'error');
+        }
+      } catch (err2) {
+        showToast('Gagal terhubung ke Google Apps Script. Cek Shields/Blocker atau Deploy ulang Code.gs.', 'error');
       }
     });
 
