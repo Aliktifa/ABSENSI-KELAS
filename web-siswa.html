@@ -2,7 +2,10 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Absensi Siswa — Portal Kehadiran Kelas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,7 +23,8 @@
     };
   </script>
   <style>
-    body { font-family: 'Inter', system-ui, sans-serif; }
+    body { font-family: 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    button, select, input, textarea { touch-action: manipulation; }
     .fade-in { animation: fadeIn 0.2s ease-out; }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(4px); }
@@ -32,7 +36,7 @@
 
   <!-- Top Navigation Bar -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
           <i data-lucide="clipboard-check" class="w-5 h-5"></i>
@@ -97,7 +101,7 @@
         <form id="studentAttendanceForm" class="space-y-4">
           <div>
             <label for="studentSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Nama Siswa</label>
-            <select id="studentSelect" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            <select id="studentSelect" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
               <option value="">-- Pilih nama Anda --</option>
             </select>
           </div>
@@ -111,13 +115,13 @@
           <!-- Keterangan (muncul jika Izin / Sakit) -->
           <div id="studentNoteWrapper" class="hidden">
             <label for="studentNoteInput" class="block text-sm font-semibold text-slate-700 mb-1.5">Alasan / Keterangan</label>
-            <input id="studentNoteInput" type="text" maxlength="100" placeholder="Contoh: Demam, ada keperluan keluarga..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="studentNoteInput" type="text" maxlength="100" placeholder="Contoh: Demam, ada keperluan keluarga..." class="w-full rounded-xl border border-slate-300 px-3.5 py-3 sm:py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
 
           <!-- Kode / PIN Absen (jika diaktifkan guru) -->
           <div id="studentPinWrapper" class="hidden">
             <label for="studentPinInput" class="block text-sm font-semibold text-slate-700 mb-1.5">Kode Absen dari Wali Kelas</label>
-            <input id="studentPinInput" type="text" maxlength="12" placeholder="Masukkan kode absen hari ini" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tracking-widest font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="studentPinInput" type="text" maxlength="12" placeholder="Masukkan kode absen hari ini" class="w-full rounded-xl border border-slate-300 px-3.5 py-3 sm:py-2.5 text-base sm:text-sm tracking-widest font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
 
           <!-- Bukti Foto Kamera -->
@@ -130,14 +134,14 @@
               <span id="cameraRequirementBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Wajib</span>
             </div>
 
-            <div id="cameraStartControls" class="flex flex-wrap items-center gap-2">
-              <button id="btnOpenCamera" type="button" class="flex-1 min-w-[150px] py-2 px-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+            <div id="cameraStartControls" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button id="btnOpenCamera" type="button" class="py-3 sm:py-2.5 px-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
                 <i data-lucide="video" class="w-4 h-4 text-indigo-600"></i>
                 <span>Buka Kamera</span>
               </button>
-              <label for="cameraFallbackInput" class="flex-1 min-w-[150px] py-2 px-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
-                <i data-lucide="image-plus" class="w-4 h-4 text-slate-500"></i>
-                <span>Pilih / Ambil Foto</span>
+              <label for="cameraFallbackInput" class="py-3 sm:py-2.5 px-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                <i data-lucide="smartphone" class="w-4 h-4 text-indigo-600"></i>
+                <span>Kamera HP / Galeri</span>
               </label>
               <input id="cameraFallbackInput" type="file" accept="image/*" capture="user" class="hidden" />
             </div>
@@ -539,10 +543,10 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm"></div>
+  <div id="toastContainer" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 z-50 space-y-2 sm:max-w-sm"></div>
 
   <script>
-    const STORAGE_KEY = 'absensi_kelas_dual_portal_v1';
+    const STORAGE_KEY = 'absensi_kelas_dual_portal_v2';
 
     function getLocalTodayISO() {
       const now = new Date();
@@ -567,46 +571,42 @@
     function createDefaultState() {
       const today = getLocalTodayISO();
       const students = [
-        { id: 's1', nis: '2026001', name: 'Aditya Pratama' },
-        { id: 's2', nis: '2026002', name: 'Aulia Rahmawati' },
-        { id: 's3', nis: '2026003', name: 'Bagas Saputra' },
-        { id: 's4', nis: '2026004', name: 'Citra Dewi Lestari' },
-        { id: 's5', nis: '2026005', name: 'Dimas Wijaya' },
-        { id: 's6', nis: '2026006', name: 'Farah Nabila' },
-        { id: 's7', nis: '2026007', name: 'Gilang Ramadhan' },
-        { id: 's8', nis: '2026008', name: 'Hana Kusuma' },
-        { id: 's9', nis: '2026009', name: 'Ilham Fauzi' },
-        { id: 's10', nis: '2026010', name: 'Nadia Putri' }
+        { id: 's1', nis: '2026001', name: "AHMAD WISNU AL AMRI WIJAYA" },
+        { id: 's2', nis: '2026002', name: "AHMAD ZAKARIA" },
+        { id: 's3', nis: '2026003', name: "AKHMAD KHOIRUL ANWAR" },
+        { id: 's4', nis: '2026004', name: "AKHMAD RIO ABIYOSO" },
+        { id: 's5', nis: '2026005', name: "ALVINO ADI PUTRA" },
+        { id: 's6', nis: '2026006', name: "ANDIKA ATMADINATA" },
+        { id: 's7', nis: '2026007', name: "ARIF BAHAUDDIN" },
+        { id: 's8', nis: '2026008', name: "ARVEL MAULANA ISKANDAR" },
+        { id: 's9', nis: '2026009', name: "FAZJRI MAULANA" },
+        { id: 's10', nis: '2026010', name: "GAVIN ARTIYAN" },
+        { id: 's11', nis: '2026011', name: "GHATAN SALIM AL GHIFARI" },
+        { id: 's12', nis: '2026012', name: "JOHAN JULI PRATAMA" },
+        { id: 's13', nis: '2026013', name: "MOHAMMAD FARHAN ALFIANO" },
+        { id: 's14', nis: '2026014', name: "MUHAMMAD EKY NOR ALANSYAH" },
+        { id: 's15', nis: '2026015', name: "MUHAMMAD FADIL" },
+        { id: 's16', nis: '2026016', name: "MUHAMMAD FAHRUL WALIDAIN" },
+        { id: 's17', nis: '2026017', name: "MUHAMMAD INDRA HUSAIN" },
+        { id: 's18', nis: '2026018', name: "MUHAMMAD KAFKA MAULANA ABDI" },
+        { id: 's19', nis: '2026019', name: "MUHAMMAD LUTFI ABDILLAH" },
+        { id: 's20', nis: '2026020', name: "MUHAMMAD RIKI SHAPUTRA" },
+        { id: 's21', nis: '2026021', name: "MUHAMMAD RIZAL INDRIYANSYAH" },
+        { id: 's22', nis: '2026022', name: "MUHAMMAD TSAQIF SYAHPUTRA" },
+        { id: 's23', nis: '2026023', name: "NOVAL ABID TAQIYUDIN" },
+        { id: 's24', nis: '2026024', name: "NOVAN DHIKO ZAKARIA" },
+        { id: 's25', nis: '2026025', name: "PRAYASETYA ANGLING WIDAYAKA" },
+        { id: 's26', nis: '2026026', name: "REFAN MUHAMMAD SETIAWAN" },
+        { id: 's27', nis: '2026027', name: "REVANGGA GAVIN PUTRA ADINATA" },
+        { id: 's28', nis: '2026028', name: "RICKY ADITYA SAPUTRA" },
+        { id: 's29', nis: '2026029', name: "RIO HADI NUGRAHA" },
+        { id: 's30', nis: '2026030', name: "SONY PRASETYO" },
+        { id: 's31', nis: '2026031', name: "ULFI GALIH SAPUTRA" }
       ];
 
-      // Riwayat 4 hari sebelumnya agar rekap langsung terisi
+      // Data absensi dimulai bersih untuk daftar 31 siswa kelas
       const records = {};
-      const samplePatterns = [
-        ['Hadir','Hadir','Hadir','Hadir','Izin','Hadir','Hadir','Hadir','Sakit','Hadir'],
-        ['Hadir','Hadir','Sakit','Hadir','Hadir','Hadir','Hadir','Hadir','Hadir','Hadir'],
-        ['Hadir','Hadir','Hadir','Hadir','Hadir','Alpha','Hadir','Izin','Hadir','Hadir'],
-        ['Hadir','Hadir','Hadir','Sakit','Hadir','Hadir','Hadir','Hadir','Hadir','Hadir']
-      ];
-      for (let i = 4; i >= 1; i--) {
-        const dt = shiftDateISO(today, -i);
-        records[dt] = {};
-        students.forEach((st, idx) => {
-          const status = samplePatterns[4 - i][idx];
-          records[dt][st.id] = {
-            status,
-            time: '07:' + String(10 + idx).padStart(2, '0'),
-            note: status === 'Izin' ? 'Keperluan keluarga' : status === 'Sakit' ? 'Istirahat di rumah' : '',
-            by: 'siswa'
-          };
-        });
-      }
-
-      // Hari ini: sebagian sudah absen, sisanya belum agar mudah dicoba siswa
-      records[today] = {
-        s1: { status: 'Hadir', time: '07:08', note: '', by: 'siswa' },
-        s2: { status: 'Hadir', time: '07:12', note: '', by: 'siswa' },
-        s3: { status: 'Izin', time: '07:15', note: 'Lomba OSN', by: 'siswa' }
-      };
+      records[today] = {};
 
       return {
         settings: {
